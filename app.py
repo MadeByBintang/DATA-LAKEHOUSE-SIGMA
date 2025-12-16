@@ -221,40 +221,103 @@ if menu == "Rekomendasi Makan":
 
     alasan = []
 
-    # ---------- ANALISIS CUACA (BERDASARKAN GROUP) ----------
-    weather_main = cuaca["kondisi"]
-    weather_desc = cuaca["deskripsi"].lower()
+    # ==================================================
+    # ---------- ANALISIS CUACA (BERDASARKAN GROUP & DESKRIPSI)
+    # ==================================================
 
-    # default skor cuaca
+    weather_main = cuaca["kondisi"]  # contoh: Clouds, Rain, Thunderstorm
+    weather_desc = cuaca["deskripsi"].lower()  # contoh: overcast clouds
+
+    # default score cuaca (aman)
     master["score_cuaca"] = 1.0
 
-    # CUACA BURUK → FILTER INDOOR
-    if weather_main in ["Thunderstorm", "Rain", "Snow"] or any(
-        x in weather_desc for x in ["heavy", "extreme", "squall", "tornado"]
+    # ==============================
+    # CUACA EKSTREM / BERBAHAYA
+    # Group: 2xx Thunderstorm, 5xx Rain berat, 6xx Snow, 7xx ekstrem
+    # ==============================
+    cuaca_ekstrem_main = ["Thunderstorm", "Snow"]
+
+    cuaca_ekstrem_desc = [
+        "heavy",
+        "extreme",
+        "freezing",
+        "squall",
+        "tornado",
+        "ragged",
+        "volcanic ash",
+        "sand",
+        "dust",
+    ]
+
+    if weather_main in cuaca_ekstrem_main or any(
+        x in weather_desc for x in cuaca_ekstrem_desc
     ):
         master = master[master["indoor"] == True]
-        alasan.append("Cuaca buruk → hanya memilih warung indoor")
+        alasan.append(
+            f"Cuaca ekstrem ({cuaca['deskripsi']}) → hanya memilih warung indoor"
+        )
 
-    # CUACA WASPADA → PRIORITAS INDOOR (BUKAN FILTER)
-    elif weather_main in ["Drizzle", "Mist", "Fog", "Haze"]:
+    # ==============================
+    # CUACA HUJAN / BASAH (TIDAK EKSTREM)
+    # Group: 3xx Drizzle, 5xx Rain ringan–sedang
+    # ==============================
+    elif weather_main in ["Rain", "Drizzle"]:
+        master.loc[master["indoor"] == False, "score_cuaca"] = 0.5
+        alasan.append(
+            f"Cuaca basah ({cuaca['deskripsi']}) → warung indoor diprioritaskan"
+        )
+
+    # ==============================
+    # CUACA ATMOSFER (KABUT, ASAP, HAZE)
+    # Group: 7xx Atmosphere (non-ekstrem)
+    # ==============================
+    elif weather_main in ["Mist", "Fog", "Haze", "Smoke"]:
         master.loc[master["indoor"] == False, "score_cuaca"] = 0.6
-        alasan.append("Cuaca kurang bersahabat → warung indoor diprioritaskan")
+        alasan.append(
+            f"Cuaca kurang nyaman ({cuaca['deskripsi']}) → indoor lebih disarankan"
+        )
 
-    # CUACA AMAN
+    # ==============================
+    # CLOUDS
+    # Group: 80x
+    # ==============================
+    elif weather_main == "Clouds":
+
+        if "overcast" in weather_desc or "broken" in weather_desc:
+            master.loc[master["indoor"] == False, "score_cuaca"] = 0.85
+            alasan.append(
+                f"Langit mendung ({cuaca['deskripsi']}) → indoor sedikit lebih nyaman"
+            )
+        else:
+            alasan.append(
+                f"Cuaca berawan ringan ({cuaca['deskripsi']}) → aman untuk makan di luar"
+            )
+
+    # ==============================
+    # CLEAR
+    # Group: 800
+    # ==============================
     else:
-        alasan.append("Cuaca relatif aman untuk makan di luar")
+        alasan.append(
+            f"Cuaca cerah ({cuaca['deskripsi']}) → bebas memilih indoor atau outdoor"
+        )
 
-    # ---------- SOFT CONSTRAINT BUDGET ----------
+    # ---------- SOFT CONSTRAINT BUDGET (LOGIS & MANUSIAWI) ----------
     toleransi = 3000
 
-    max_harga = master["harga_rata2"].max()
+    # cek apakah ada warung yang benar-benar <= budget
+    ada_sesuai_budget = (master["harga_rata2"] <= budget).any()
 
-    if max_harga is not None and max_harga > budget:
-        master = master[master["harga_rata2"] <= budget + toleransi]
-        alasan.append(f"Harga mendekati budget (toleransi hingga Rp{toleransi:,})")
-    else:
+    if ada_sesuai_budget:
+        # pakai budget ketat
         master = master[master["harga_rata2"] <= budget]
         alasan.append("Harga sesuai dengan budget")
+    else:
+        # baru pakai toleransi
+        master = master[master["harga_rata2"] <= budget + toleransi]
+        alasan.append(
+            f"Tidak ada warung tepat di budget → toleransi hingga Rp{toleransi:,}"
+        )
 
     # ---------- ANTI BOSAN ----------
     if not riwayat.empty:
@@ -273,9 +336,7 @@ if menu == "Rekomendasi Makan":
     # ---------- SCORING SYSTEM ----------
     frek = riwayat["nama_warung"].value_counts().to_dict()
 
-    master["penalti_riwayat"] = master["nama_warung"].apply(
-        lambda x: frek.get(x, 0)
-    )
+    master["penalti_riwayat"] = master["nama_warung"].apply(lambda x: frek.get(x, 0))
 
     master["score_jarak"] = 1 / (master["jarak_menit"] + 1)
 
@@ -295,10 +356,8 @@ if menu == "Rekomendasi Makan":
 
     # ---------- PILIH TERBAIK (DETERMINISTIK) ----------
     rekomendasi = master.sort_values(
-        ["total_score", "jarak_menit"],
-        ascending=[False, True]
+        ["total_score", "jarak_menit"], ascending=[False, True]
     ).head(1)
-
 
     # ================= OUTPUT =================
 
