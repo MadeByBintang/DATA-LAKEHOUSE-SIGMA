@@ -6,11 +6,11 @@ id_warung,nama_warung,jenis_makanan,kategori,harga_rata2,jarak_menit,indoor,peda
 5,Warung Mama Yuyun,Nasi Campur,Nasi,15000,5,TRUE,FALSE,07:00,16:30
 6,Warung Mie Ayam BPJS,Mie Ayam,Mie,20000,4,TRUE,FALSE,10:00,21:00
 7,Warung Yuliriska,Nasi Ayam,Nasi,15000,6,TRUE,TRUE,10:00,20:00
-8,Mie Pocha,Mie Goreng,MIe,20000,5,TRUE,FALSE,11:00,22:00
+8,Mie Pocha,Mie Goreng,Mie,20000,5,TRUE,FALSE,11:00,22:00
 9,Stand DJ,Lalapan,Nasi,20000,7,TRUE,TRUE,12:00,22:00
 10,Rumah Makan Paijo,Lalapan,Nasi,20000,6,TRUE,TRUE,08:30,00:30
-11,Mie Ayam Surabaya Pak Jangkung,Mie Ayam,MIe,20000,6,TRUE,FALSE,11:00,21:30
+11,Mie Ayam Surabaya Pak Jangkung,Mie Ayam,Mie,20000,6,TRUE,FALSE,11:00,21:30
 12,Ayam Goreng Mas Anang,Lalapan,Nasi,20000,7,TRUE,TRUE,00:00,00:00
 13,Warung Bumbu Saji,Nasi Ayam,Nasi,15000,3,FALSE,FALSE,10:00,20:15
 14,Ayam Bebek Ganje Mas Panji,Lalapan,Nasi,15000,4,TRUE,TRUE,00:00,00:00
-15,Kantin Teknik,Nasi Campur,Nasi,15000,1,FALSE,FALSE,09:00,17:00
+15,Kantin Teknik,Nasi Campur,Nasi,15000,2,FALSE,FALSE,09:00,17:00
